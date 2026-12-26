@@ -1,124 +1,556 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8">
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Equipo IA</title><link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#10131a"><link rel="icon" href="icon-192.png">
+<title>Equipo IA</title>
+<meta name="description" content="Chat grupal en blanco: agregas cada IA con tu propia clave y responden en paralelo, cada una con su color.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#10131a">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Equipo IA">
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#10131a;color:#f2f4f8;height:100dvh;display:flex;flex-direction:column}
-header{padding:10px 14px;background:#171b24;border-bottom:1px solid #2a3040}
-h1{font-size:18px;margin:0}.sub{font-size:12px;color:#aab3c5}
-#chairs{display:flex;gap:8px;overflow-x:auto;padding:8px 14px;background:#141824}
-.chair{border:1px solid #333b4f;border-radius:999px;padding:6px 12px;white-space:nowrap;font-size:13px;background:#1c212e}
-.chair button{background:none;border:0;color:#ff9c9c;cursor:pointer}
-#addChair{background:#f5b301;color:#111;border:0;border-radius:999px;padding:7px 14px;font-weight:700;cursor:pointer;white-space:nowrap}
-#search{margin:8px 14px 0;padding:9px 12px;border-radius:10px;border:1px solid #333b4f;background:#171b24;color:#fff}
-#chat{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
-.msg{max-width:88%;padding:10px 12px;border-radius:16px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
-.me{align-self:flex-end;background:#2e4a7a}.ai{align-self:flex-start}
-.who{font-size:12px;font-weight:700;opacity:.9;margin-bottom:4px}
-.tools button{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:8px;padding:3px 9px;margin:6px 6px 0 0;cursor:pointer;font-size:12px}
-.empty{margin:auto;text-align:center;color:#aab3c5;max-width:320px;line-height:1.5}
-#quote{display:none;margin:0 14px;padding:8px 12px;background:#1c212e;border-left:4px solid #f5b301;border-radius:8px;font-size:13px}
-#bar{display:flex;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:#171b24;border-top:1px solid #2a3040}
-#input{flex:1;resize:none;border-radius:14px;border:1px solid #333b4f;background:#10131a;color:#fff;padding:11px;font-size:16px;max-height:120px}
-#send{background:#f5b301;border:0;border-radius:14px;padding:0 18px;font-weight:800;cursor:pointer}
-dialog{background:#171b24;color:#fff;border:1px solid #333b4f;border-radius:18px;width:min(92vw,420px);padding:20px}
-dialog label{display:block;font-size:13px;margin:12px 0 4px;color:#c6cede}
-dialog input,dialog select{width:100%;padding:11px;border-radius:10px;border:1px solid #333b4f;background:#10131a;color:#fff;font-size:15px}
-.warn{font-size:12px;color:#ffd27a;line-height:1.45}
-.row{display:flex;gap:8px;margin-top:16px}.row button{flex:1;padding:12px;border-radius:12px;border:0;font-weight:700;cursor:pointer}
-#save{background:#f5b301}#cancel{background:#2a3040;color:#fff}
-.hl{outline:3px solid #f5b301}
-</style></head><body>
-<header><h1>Equipo IA</h1><div class="sub">App en blanco · tú agregas cada IA con tu clave · Leo completo vive en Muse; aquí entra el modelo que conectes.</div></header>
-<div id="chairs"></div>
-<input id="search" placeholder="🔎 Buscar en la conversación">
-<div id="chat"></div>
-<div id="quote"></div>
-<div id="bar"><textarea id="input" rows="1" placeholder="Escribe para tu equipo…"></textarea><button id="send">Enviar</button></div>
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#10131a;color:#f2f4f8;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+header{padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 10px calc(14px + env(safe-area-inset-left));background:#171b24;border-bottom:1px solid #2a3040;display:flex;align-items:flex-start;gap:10px}
+header .grow{flex:1;min-width:0}
+h1{font-size:18px;margin:0}
+.sub{font-size:12px;color:#aab3c5;line-height:1.4}
+#netStatus{font-size:12px;color:#ffd27a}
+#clearChat{background:#2a3040;color:#fff;border:0;border-radius:10px;padding:9px 12px;cursor:pointer;font-size:13px;white-space:nowrap;min-height:40px}
+#chairsRow{display:flex;gap:8px;align-items:center;padding:8px calc(14px + env(safe-area-inset-right)) 8px calc(14px + env(safe-area-inset-left));background:#141824}
+#chairs{display:flex;gap:8px;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none}
+#chairs::-webkit-scrollbar{display:none}
+.chair{border:1px solid #333b4f;border-radius:999px;padding:4px 6px 4px 12px;white-space:nowrap;font-size:13px;background:#1c212e;display:inline-flex;align-items:center;gap:2px}
+.chair button{background:none;border:0;color:#c6cede;cursor:pointer;min-width:36px;min-height:36px;font-size:15px;border-radius:999px}
+.chair button.del{color:#ff9c9c}
+#addChair{background:#f5b301;color:#111;border:0;border-radius:999px;padding:8px 16px;font-weight:700;cursor:pointer;white-space:nowrap;min-height:44px;font-size:14px}
+#searchRow{display:flex;gap:6px;align-items:center;margin:8px calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left))}
+#search{flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid #333b4f;background:#171b24;color:#fff;font-size:16px}
+#searchRow button{background:#2a3040;color:#fff;border:0;border-radius:10px;min-width:44px;min-height:44px;cursor:pointer;font-size:16px}
+#searchCount{font-size:12px;color:#aab3c5;white-space:nowrap;text-align:center;display:none}
+#chat{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px calc(14px + env(safe-area-inset-right)) 14px calc(14px + env(safe-area-inset-left));display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
+.msg{max-width:88%;padding:10px 12px;border-radius:16px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.me{align-self:flex-end;background:#2e4a7a}
+.ai{align-self:flex-start;background:#1c212e}
+.msg.failed{border:1px solid #ff9c9c}
+.who{font-size:12px;font-weight:700;opacity:.95;margin-bottom:4px}
+.tools button{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:8px;padding:8px 12px;margin:8px 6px 0 0;cursor:pointer;font-size:13px;min-height:40px}
+.empty{margin:auto;text-align:center;color:#aab3c5;max-width:340px;line-height:1.55;padding:16px}
+.empty h2{color:#f2f4f8}
+#jumpBtn{display:none;position:absolute;right:16px;bottom:96px;background:#f5b301;color:#111;border:0;border-radius:999px;padding:10px 16px;font-weight:700;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.5);z-index:5}
+#quote{display:none;margin:0 calc(14px + env(safe-area-inset-right)) 8px calc(14px + env(safe-area-inset-left));padding:8px 8px 8px 12px;background:#1c212e;border-left:4px solid #f5b301;border-radius:8px;font-size:13px;align-items:center;gap:8px}
+#quoteText{flex:1;min-width:0;overflow-wrap:anywhere}
+#quoteCancel{background:#2a3040;color:#fff;border:0;border-radius:8px;min-width:40px;min-height:40px;cursor:pointer;font-size:15px}
+#bar{display:flex;gap:8px;align-items:flex-end;padding:10px calc(14px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));background:#171b24;border-top:1px solid #2a3040}
+#input{flex:1;min-width:0;resize:none;border-radius:14px;border:1px solid #333b4f;background:#10131a;color:#fff;padding:11px;font-size:16px;line-height:1.4;max-height:140px;font-family:inherit}
+#send{background:#f5b301;border:0;border-radius:14px;padding:0 18px;font-weight:800;cursor:pointer;min-height:48px;font-size:15px;color:#111}
+#send:disabled{opacity:.45;cursor:default}
+dialog{background:#171b24;color:#fff;border:1px solid #333b4f;border-radius:18px;width:min(92vw,440px);max-height:92dvh;overflow-y:auto;padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+dialog h2{margin:0;font-size:19px}
+dialog label{display:block;font-size:13px;margin:14px 0 4px;color:#c6cede}
+dialog input,dialog select,dialog textarea{width:100%;padding:11px;border-radius:10px;border:1px solid #333b4f;background:#10131a;color:#fff;font-size:16px;font-family:inherit}
+dialog input[type=color]{height:48px;padding:4px}
+.warn{font-size:12px;color:#ffd27a;line-height:1.5}
+#formError{display:none;background:#3a1d1d;border:1px solid #ff9c9c;color:#ffd7d7;border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.45;margin-top:14px}
+.row{display:flex;gap:8px;margin-top:18px}
+.row button{flex:1;padding:13px;border-radius:12px;border:0;font-weight:700;cursor:pointer;min-height:48px;font-size:15px}
+#save{background:#f5b301;color:#111}
+#cancel,#confirmNo{background:#2a3040;color:#fff}
+#confirmYes{background:#c0392b;color:#fff}
+.hl{outline:3px solid #8a6d1a}
+.hlCurrent{outline:3px solid #f5b301}
+#toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top));background:#232a3a;color:#fff;border:1px solid #3a435c;border-radius:12px;padding:11px 16px;font-size:14px;line-height:1.4;max-width:min(92vw,440px);text-align:center;display:none;z-index:20;box-shadow:0 6px 24px rgba(0,0,0,.55)}
+@media (max-height:500px){
+  .sub{display:none}
+  header{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:6px}
+  h1{font-size:16px}
+  #searchRow{margin-top:5px}
+  #search{padding:7px 10px}
+  #searchRow button{min-height:38px}
+  #chairsRow{padding-top:5px;padding-bottom:5px}
+  #addChair{min-height:38px;padding:6px 12px}
+  .chair button{min-height:32px;min-width:32px}
+  #bar{padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+  #send{min-height:42px}
+  #input{padding:8px 11px}
+  #clearChat{min-height:34px;padding:6px 10px}
+  #chat{padding-top:8px;padding-bottom:8px}
+  #input{max-height:80px}
+  dialog{max-height:96dvh}
+}
+@media (min-width:700px){.msg{max-width:70%}}
+</style>
+</head>
+<body>
+<header>
+  <div class="grow">
+    <h1>Equipo IA</h1>
+    <div class="sub">App en blanco · tú agregas cada IA con tu clave · Leo completo vive en Muse; aquí entra el modelo que conectes. <span id="ver">v2</span></div>
+    <div id="netStatus" role="status"></div>
+  </div>
+  <button id="clearChat" type="button" style="display:none">Vaciar chat</button>
+</header>
+<div id="chairsRow"><div id="chairs" aria-label="IAs sentadas en la mesa"></div><button id="addChair" type="button">＋ Agregar IA</button></div>
+<div id="searchRow">
+  <input id="search" type="search" placeholder="🔎 Buscar…" aria-label="Buscar en la conversación" autocomplete="off">
+  <span id="searchCount" aria-live="polite"></span>
+  <button id="searchPrev" type="button" aria-label="Resultado anterior">↑</button>
+  <button id="searchNext" type="button" aria-label="Resultado siguiente">↓</button>
+</div>
+<div id="chat" aria-live="off"></div>
+<button id="jumpBtn" type="button">↓ Mensajes nuevos</button>
+<div id="quote"><span id="quoteText"></span><button id="quoteCancel" type="button" aria-label="Cancelar cita">✕</button></div>
+<div id="bar">
+  <textarea id="input" rows="1" placeholder="Escribe para tu equipo…" aria-label="Escribe tu mensaje"></textarea>
+  <button id="send" type="button">Enviar</button>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
 
-<dialog id="dlg"><h2 style="margin:0">Agregar IA</h2>
-<label>Proveedor</label><select id="prov">
-<option value="openai">OpenAI · ChatGPT</option><option value="anthropic">Anthropic · Claude</option>
-<option value="xai">xAI · Grok</option><option value="gemini">Google · Gemini</option>
-<option value="meta">Meta · modelo Muse</option></select>
-<label>Nombre visible</label><input id="name" placeholder="Ej.: Claude">
-<label>Color</label><input id="color" type="color" value="#e07b39">
-<label>Modelo (puedes cambiarlo)</label><input id="model">
-<label>Clave API 🔒 ventana segura</label><input id="key" type="password" autocomplete="off" placeholder="Pega tu clave aquí">
-<p class="warn">Tu clave nunca se muestra en pantalla. En esta Fase 1 queda guardada solo en este teléfono: si te lo roban desbloqueado, alguien podría leerla. Usa claves con poco saldo y límite de gasto. Nunca pegues tu clave en un chat.</p>
-<div class="row"><button id="cancel">Cancelar</button><button id="save">Sentar esta IA</button></div></dialog>
+<dialog id="dlg" aria-labelledby="dlgTitle">
+  <h2 id="dlgTitle">Agregar IA</h2>
+  <label for="prov">Proveedor</label>
+  <select id="prov">
+    <option value="openai">OpenAI · ChatGPT</option>
+    <option value="anthropic">Anthropic · Claude</option>
+    <option value="xai">xAI · Grok</option>
+    <option value="gemini">Google · Gemini</option>
+    <option value="meta">Meta · modelo Muse</option>
+  </select>
+  <label for="name">Nombre visible</label>
+  <input id="name" placeholder="Ej.: Claude" autocomplete="off">
+  <label for="color">Color</label>
+  <input id="color" type="color" value="#e07b39">
+  <label for="model">Modelo (puedes cambiarlo)</label>
+  <input id="model" autocomplete="off" autocapitalize="none" spellcheck="false">
+  <label for="instructions">Instrucciones para esta IA (opcional)</label>
+  <textarea id="instructions" rows="3" placeholder="Ej.: Responde corto y directo, en español."></textarea>
+  <label for="key">Clave API 🔒 ventana segura</label>
+  <input id="key" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" placeholder="Pega tu clave aquí">
+  <p class="warn">Tu clave nunca se muestra en pantalla y el campo se limpia al guardar o cancelar. En esta Fase 1 queda guardada solo en este teléfono: si te lo roban desbloqueado, alguien podría leerla. Usa claves con poco saldo y límite de gasto. Nunca pegues tu clave en un chat.</p>
+  <div id="formError" role="alert"></div>
+  <div class="row"><button id="cancel" type="button">Cancelar</button><button id="save" type="button">Sentar esta IA</button></div>
+</dialog>
+
+<dialog id="confirmDlg" aria-labelledby="confirmText">
+  <p id="confirmText" style="line-height:1.55;margin:0"></p>
+  <div class="row"><button id="confirmNo" type="button">No, dejarlo</button><button id="confirmYes" type="button">Sí</button></div>
+</dialog>
 
 <script>
+'use strict';
 const MODELS={openai:'gpt-4o-mini',anthropic:'claude-sonnet-5-6',xai:'grok-4.3',gemini:'gemini-2.5-flash',meta:'muse-spark-1.3'};
+const NAMES={openai:'ChatGPT',anthropic:'Claude',xai:'Grok',gemini:'Gemini',meta:'Meta'};
+const COLORS={openai:'#2ea86a',anthropic:'#e07b39',xai:'#7a8aa0',gemini:'#4a7dd4',meta:'#9b59d0'};
 const RATES={openai:[.15,.6],anthropic:[2,10],xai:[1.25,2.5],gemini:[.75,3.75],meta:[1.25,4.25]};
-let ais=JSON.parse(localStorage.getItem('equipo-ais')||'[]');
-let msgs=JSON.parse(localStorage.getItem('equipo-msgs')||'[]');
-let quote=null;
+const BASES={openai:'https://api.openai.com/v1',xai:'https://api.x.ai/v1',meta:'https://api.meta.ai/v1'};
+const TIMEOUT_MS=90000;
 const $=id=>document.getElementById(id);
-const save=()=>{localStorage.setItem('equipo-ais',JSON.stringify(ais));localStorage.setItem('equipo-msgs',JSON.stringify(msgs.slice(-200)))};
-function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+const uid=()=> (crypto.randomUUID?crypto.randomUUID():'id-'+Date.now()+'-'+Math.random().toString(36).slice(2,9));
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const safeColor=c=>/^#[0-9a-fA-F]{6}$/.test(c||'')?c:'#4a7dd4';
+const num=v=>Number.isFinite(+v)?+v:0;
+
+/* ---------- almacenamiento seguro: datos corruptos nunca dejan pantalla en blanco ---------- */
+function loadJSON(k,fallback){
+  try{const v=JSON.parse(localStorage.getItem(k)||'null');return v??fallback}catch(e){return fallback}
+}
+let ais=loadJSON('equipo-ais',[]);
+if(!Array.isArray(ais))ais=[];
+ais=ais.filter(a=>a&&MODELS[a.prov]&&typeof a.key==='string'&&a.key)
+  .map(a=>({id:a.id||uid(),prov:a.prov,name:String(a.name||NAMES[a.prov]),color:safeColor(a.color),
+    model:String(a.model||MODELS[a.prov]),key:a.key,spent:num(a.spent),instructions:String(a.instructions||'')}));
+let msgs=loadJSON('equipo-msgs',[]);
+if(!Array.isArray(msgs))msgs=[];
+msgs=msgs.filter(m=>m&&typeof m.text==='string')
+  .map(m=>({...m,id:m.id||uid(),who:String(m.who||(m.me?'Tú':'IA')),color:safeColor(m.color)}));
+/* Un mensaje que quedó "Escribiendo…" por una recarga no se queda atascado: pasa a fallido con reintento. */
+for(const m of msgs){
+  if(m.pending||m.state==='Enviando…'){
+    m.pending=false;m.failed=true;m.state='Interrumpido';
+    m.text='La respuesta se interrumpió (se recargó la app o se cerró). Toca Reintentar para pedirla otra vez.';
+  }
+}
+let quote=loadJSON('equipo-quote',null);
+if(!quote||typeof quote.text!=='string')quote=null;
+let quotaWarned=false;
+function save(){
+  try{
+    localStorage.setItem('equipo-ais',JSON.stringify(ais));
+    localStorage.setItem('equipo-msgs',JSON.stringify(msgs.slice(-200)));
+    if(quote)localStorage.setItem('equipo-quote',JSON.stringify(quote));else localStorage.removeItem('equipo-quote');
+  }catch(e){
+    /* Sin espacio: recorta el historial guardado en vez de romper el chat. */
+    try{localStorage.setItem('equipo-msgs',JSON.stringify(msgs.slice(-50)))}catch(_){}
+    if(!quotaWarned){quotaWarned=true;toast('El teléfono se quedó sin espacio para guardar todo el historial. El chat sigue funcionando, pero al recargar puede faltar lo más viejo.')}
+  }
+}
+
+/* ---------- avisos ---------- */
+let toastTimer=null;
+function toast(text){
+  const t=$('toast');t.textContent=text;t.style.display='block';
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display='none',4200);
+}
+function confirmBox(text,yesLabel){
+  return new Promise(resolve=>{
+    $('confirmText').textContent=text;$('confirmYes').textContent=yesLabel||'Sí';
+    const dlg=$('confirmDlg');
+    const done=v=>{dlg.close();$('confirmYes').onclick=null;$('confirmNo').onclick=null;resolve(v)};
+    $('confirmYes').onclick=()=>done(true);
+    $('confirmNo').onclick=()=>done(false);
+    dlg.oncancel=()=>resolve(false);
+    dlg.showModal();
+  });
+}
+
+/* ---------- sillas ---------- */
 function renderChairs(){
- $('chairs').innerHTML=ais.map((a,i)=>`<span class="chair" style="border-color:${a.color}">● ${esc(a.name)} · ≈$${(a.spent||0).toFixed(4)} <button onclick="delAI(${i})" title="Quitar">✕</button></span>`).join('')
- +'<button id="addChair" onclick="openDlg()">＋ Agregar IA</button>';
+  $('chairs').innerHTML=ais.map(a=>
+    `<span class="chair" style="border-color:${safeColor(a.color)}">● ${esc(a.name)} · <span title="Gasto aproximado de esta IA en este teléfono">≈$${num(a.spent).toFixed(4)}</span>`+
+    `<button type="button" aria-label="Editar a ${esc(a.name)}" title="Editar" onclick="editAI('${a.id}')">✎</button>`+
+    `<button type="button" class="del" aria-label="Quitar a ${esc(a.name)}" title="Quitar" onclick="delAI('${a.id}')">✕</button></span>`
+  ).join('');
 }
-function render(){
- const c=$('chat');
- if(!ais.length&&!msgs.length){c.innerHTML='<div class="empty"><h2>Tu equipo está en blanco</h2><p>Todavía no hay ninguna IA agregada.<br>Toca <b>＋ Agregar IA</b>, elige proveedor, ponle nombre y color, y pega tu clave en la ventana segura.<br>Sin claves, esta app no gasta nada.</p></div>';return}
- c.innerHTML=msgs.map((m,i)=>{
-  const bg=m.me?'':`style="background:${m.color}33;border:1px solid ${m.color}"`;
-  return `<div class="msg ${m.me?'me':'ai'}" id="m${i}" ${bg}><div class="who">${esc(m.who)}${m.state?' · '+m.state:''}</div>${esc(m.text)}<div class="tools"><button onclick="copyMsg(${i},this)">Copiar</button><button onclick="quoteMsg(${i})">Responder</button>${m.failed?`<button onclick="retry(${i})">Reintentar</button>`:''}</div></div>`}).join('');
- c.scrollTop=c.scrollHeight;
+
+/* ---------- chat + scroll sin saltos ---------- */
+let nearBottom=true;
+$('chat').addEventListener('scroll',()=>{
+  const c=$('chat');nearBottom=c.scrollHeight-c.scrollTop-c.clientHeight<90;
+  if(nearBottom)$('jumpBtn').style.display='none';
+});
+$('jumpBtn').onclick=()=>{const c=$('chat');c.scrollTop=c.scrollHeight;$('jumpBtn').style.display='none';nearBottom=true};
+function installHint(){
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
+  return ios?'Para instalarla: en Safari toca Compartir y luego «Añadir a pantalla de inicio».'
+            :'Para instalarla: en Chrome toca el menú ⋮ y luego «Instalar app».';
 }
-window.delAI=i=>{if(confirm('¿Quitar a '+ais[i].name+' y borrar su clave de este teléfono?')){ais.splice(i,1);save();renderChairs();render()}};
-window.openDlg=()=>{$('model').value=MODELS[$('prov').value];$('key').value='';$('dlg').showModal()};
-$('prov').onchange=()=>$('model').value=MODELS[$('prov').value];
-$('cancel').onclick=()=>$('dlg').close();
+function render(forceBottom){
+  const c=$('chat'),prevTop=c.scrollTop;
+  $('clearChat').style.display=msgs.length?'':'none';
+  if(!ais.length&&!msgs.length){
+    c.innerHTML='<div class="empty"><h2>Tu equipo está en blanco</h2><p>Todavía no hay ninguna IA agregada.<br>Toca <b>＋ Agregar IA</b>, elige proveedor, ponle nombre y color, y pega tu clave en la ventana segura.<br>Sin claves, esta app no gasta nada.</p><p>'+esc(installHint())+'</p></div>';
+    return;
+  }
+  if(!msgs.length){
+    c.innerHTML='<div class="empty"><h2>Tu equipo está sentado</h2><p>Escribe abajo y responden todas a la vez, cada una con su color.</p></div>';
+    return;
+  }
+  c.innerHTML=msgs.map(m=>{
+    const bg=m.me?'':`style="background:${safeColor(m.color)}33;border:1px solid ${safeColor(m.color)}"`;
+    return `<div class="msg ${m.me?'me':'ai'}${m.failed?' failed':''}" id="m-${m.id}" ${bg}>`+
+      `<div class="who">${esc(m.who)}${m.state?' · '+esc(m.state):''}</div>${esc(m.text)}`+
+      `<div class="tools"><button type="button" onclick="copyMsg('${m.id}',this)">Copiar</button>`+
+      `<button type="button" onclick="quoteMsg('${m.id}')">Responder</button>`+
+      `${m.failed&&m.prompt?`<button type="button" onclick="retry('${m.id}')">Reintentar</button>`:''}</div></div>`;
+  }).join('');
+  applySearch(false);
+  if(forceBottom||nearBottom){c.scrollTop=c.scrollHeight;$('jumpBtn').style.display='none';nearBottom=true}
+  else{c.scrollTop=prevTop;$('jumpBtn').style.display='block'}
+}
+
+/* ---------- agregar / editar / quitar IA ---------- */
+let editingId=null;
+function formError(text){
+  const e=$('formError');
+  if(!text){e.style.display='none';e.textContent='';return}
+  e.textContent=text;e.style.display='block';
+}
+function suggestForProvider(){
+  const p=$('prov').value;
+  $('model').value=MODELS[p];
+  if(!editingId){
+    if(!$('name').value.trim()||Object.values(NAMES).includes($('name').value.trim()))$('name').value=NAMES[p];
+    $('color').value=COLORS[p];
+  }
+}
+$('addChair').onclick=()=>openDlg();
+window.openDlg=()=>{
+  editingId=null;$('dlgTitle').textContent='Agregar IA';$('save').textContent='Sentar esta IA';
+  $('prov').value='openai';$('name').value='';$('instructions').value='';$('key').value='';
+  $('key').placeholder='Pega tu clave aquí';formError('');suggestForProvider();
+  $('dlg').showModal();
+};
+window.editAI=id=>{
+  const a=ais.find(x=>x.id===id);if(!a)return;
+  editingId=id;$('dlgTitle').textContent='Editar IA';$('save').textContent='Guardar cambios';
+  $('prov').value=a.prov;$('name').value=a.name;$('color').value=safeColor(a.color);
+  $('model').value=a.model;$('instructions').value=a.instructions||'';
+  $('key').value='';$('key').placeholder='Déjala en blanco para conservar la clave guardada';
+  formError('');$('dlg').showModal();
+};
+$('prov').onchange=()=>{
+  const a=editingId?ais.find(x=>x.id===editingId):null;
+  if(a&&$('model').value.trim()!==MODELS[a.prov]&&$('model').value.trim()!==''){
+    /* modelo personalizado: no se pisa al cambiar de proveedor */
+  }else suggestForProvider();
+  if(a&&$('prov').value!==a.prov)formError('Cambiaste el proveedor: pega la clave nueva de ese proveedor, la guardada es del anterior.');
+  else formError('');
+};
+function closeDlg(){$('key').value='';formError('');if($('dlg').open)$('dlg').close()}
+$('cancel').onclick=closeDlg;
+$('dlg').addEventListener('close',()=>{$('key').value=''});
 $('save').onclick=()=>{
- const key=$('key').value.trim(),name=$('name').value.trim()||$('prov').selectedOptions[0].text;
- if(!key){alert('Pega tu clave API en la ventana segura.');return}
- ais.push({prov:$('prov').value,name,color:$('color').value,model:$('model').value.trim()||MODELS[$('prov').value],key,spent:0});
- $('key').value='';save();$('dlg').close();renderChairs();render();
+  const prov=$('prov').value;
+  const name=$('name').value.trim()||NAMES[prov];
+  const key=$('key').value.trim();
+  const current=editingId?ais.find(x=>x.id===editingId):null;
+  if(ais.some(a=>a.id!==editingId&&a.name.toLowerCase()===name.toLowerCase())){
+    formError('Ya hay una IA con ese nombre. Ponle otro, por ejemplo «'+name+' 2», para no confundirlas.');return;
+  }
+  if(!current&&!key){formError('Pega tu clave API en la ventana segura. Sin clave, esta IA no puede responder.');return}
+  if(current&&prov!==current.prov&&!key){formError('Cambiaste el proveedor: pega la clave nueva de ese proveedor, la guardada es del anterior.');return}
+  if(key&&(/\s/.test(key)||key.length<12)){formError('Esa clave se ve incompleta o con espacios. Cópiala completa desde el proveedor y pégala otra vez.');return}
+  const data={prov,name,color:safeColor($('color').value),
+    model:$('model').value.trim()||MODELS[prov],instructions:$('instructions').value.trim()};
+  if(current){Object.assign(current,data);if(key)current.key=key;toast(name+' quedó actualizada.')}
+  else{ais.push({id:uid(),...data,key,spent:0});toast(name+' quedó sentada en la mesa.')}
+  closeDlg();save();renderChairs();render();
 };
-window.copyMsg=(i,b)=>{navigator.clipboard.writeText(msgs[i].text);b.textContent='✓ Copiado'};
-window.quoteMsg=i=>{quote=msgs[i];$('quote').style.display='block';$('quote').textContent='Respondiendo a '+quote.who+': '+quote.text.slice(0,120);$('input').focus()};
-$('input').value=localStorage.getItem('equipo-draft')||'';
-$('input').oninput=e=>localStorage.setItem('equipo-draft',e.target.value);
-$('search').oninput=e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('.msg').forEach(el=>el.classList.remove('hl'));
- if(!q)return;const i=msgs.findIndex(m=>m.text.toLowerCase().includes(q));if(i>=0){const el=$('m'+i);el.classList.add('hl');el.scrollIntoView({behavior:'smooth',block:'center'})}};
-async function callAI(ai,prompt){
- const hist=msgs.filter(m=>!m.failed).slice(-20).map(m=>({role:m.me?'user':'assistant',content:m.who+': '+m.text}));
- let r,d,text='',tin=0,tout=0;
- if(ai.prov==='anthropic'){
-  r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':ai.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:ai.model,max_tokens:1500,messages:[...hist,{role:'user',content:prompt}]})});
-  d=await r.json();if(!r.ok)throw new Error(d.error?.message||r.status);
-  text=d.content.map(x=>x.text||'').join('');tin=d.usage.input_tokens;tout=d.usage.output_tokens;
- }else if(ai.prov==='gemini'){
-  r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${ai.model}:generateContent?key=${encodeURIComponent(ai.key)}`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:hist.map(h=>h.content).join('\n')+'\n'+prompt}]}]})});
-  d=await r.json();if(!r.ok)throw new Error(d.error?.message||r.status);
-  text=d.candidates?.[0]?.content?.parts?.map(p=>p.text).join('')||'';tin=d.usageMetadata?.promptTokenCount||0;tout=d.usageMetadata?.candidatesTokenCount||0;
- }else{
-  const base={openai:'https://api.openai.com/v1',xai:'https://api.x.ai/v1',meta:'https://api.meta.ai/v1'}[ai.prov];
-  r=await fetch(base+'/chat/completions',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+ai.key},body:JSON.stringify({model:ai.model,messages:[...hist,{role:'user',content:prompt}]})});
-  d=await r.json();if(!r.ok)throw new Error(d.error?.message||r.status);
-  text=d.choices[0].message.content;tin=d.usage?.prompt_tokens||0;tout=d.usage?.completion_tokens||0;
- }
- const rate=RATES[ai.prov];ai.spent=(ai.spent||0)+(tin*rate[0]+tout*rate[1])/1e6;save();renderChairs();
- return text;
-}
-async function ask(ai,prompt){
- const m={who:ai.name,color:ai.color,text:'Escribiendo…',state:'Enviando…'};msgs.push(m);render();
- try{m.text=await callAI(ai,prompt);m.state='Enviado ✓'}catch(e){m.text='Falló: '+e.message;m.state='Falló';m.failed=true;m.aiName=ai.name;m.prompt=prompt}
- save();render();
-}
-window.retry=i=>{const m=msgs[i],ai=ais.find(a=>a.name===m.aiName);msgs.splice(i,1);if(ai)ask(ai,m.prompt)};
-$('send').onclick=async()=>{
- const t=$('input').value.trim();if(!t)return;
- if(!ais.length){alert('Primero agrega una IA con ＋ Agregar IA. Sin claves no se gasta nada.');return}
- const prompt=(quote?`[Cita de ${quote.who}: ${quote.text}]\n`:'')+t;
- msgs.push({me:true,who:'Franklin',text:t,state:'Enviado ✓'});$('input').value='';localStorage.removeItem('equipo-draft');
- quote=null;$('quote').style.display='none';save();render();
- await Promise.all(ais.map(ai=>ask(ai,prompt)));
+const inFlight=new Map(); /* aiId -> Set de AbortController */
+window.delAI=async id=>{
+  const a=ais.find(x=>x.id===id);if(!a)return;
+  const ok=await confirmBox('¿Quitar a '+a.name+' y borrar su clave de este teléfono? Sus mensajes quedan en el chat.','Sí, quitarla');
+  if(!ok)return;
+  (inFlight.get(id)||[]).forEach(c=>c.abort());
+  ais=ais.filter(x=>x.id!==id);save();renderChairs();render();
+  toast(a.name+' salió de la mesa y su clave se borró de este teléfono.');
 };
-renderChairs();render();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
-</script></body></html>
+$('clearChat').onclick=async()=>{
+  const ok=await confirmBox('¿Vaciar toda la conversación? Las IAs y sus claves se quedan; solo se borran los mensajes de este teléfono.','Sí, vaciar');
+  if(!ok)return;
+  msgs=[];quote=null;showQuote();$('search').value='';save();render(true);
+};
+
+/* ---------- copiar / citar ---------- */
+window.copyMsg=async(id,btn)=>{
+  const m=msgs.find(x=>x.id===id);if(!m)return;
+  let done=false;
+  try{await navigator.clipboard.writeText(m.text);done=true}catch(e){}
+  if(!done){
+    try{
+      const ta=document.createElement('textarea');ta.value=m.text;ta.style.position='fixed';ta.style.opacity='0';
+      document.body.appendChild(ta);ta.select();done=document.execCommand('copy');ta.remove();
+    }catch(e){}
+  }
+  if(done){btn.textContent='✓ Copiado';setTimeout(()=>btn.textContent='Copiar',1800)}
+  else toast('No se pudo copiar automáticamente. Mantén presionado el mensaje para copiarlo a mano.');
+};
+function showQuote(){
+  const q=$('quote');
+  if(quote){q.style.display='flex';$('quoteText').textContent='Respondiendo a '+quote.who+': '+quote.text.slice(0,140)+(quote.text.length>140?'…':'')}
+  else q.style.display='none';
+}
+window.quoteMsg=id=>{
+  const m=msgs.find(x=>x.id===id);if(!m)return;
+  quote={who:m.who,text:m.text};save();showQuote();$('input').focus();
+};
+$('quoteCancel').onclick=()=>{quote=null;save();showQuote();$('input').focus()};
+
+/* ---------- buscador ---------- */
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+let searchHits=[],searchIdx=-1;
+function applySearch(scroll){
+  const q=norm($('search').value.trim());
+  document.querySelectorAll('.msg').forEach(el=>el.classList.remove('hl','hlCurrent'));
+  if(!q){searchHits=[];searchIdx=-1;$('searchCount').textContent='';$('searchCount').style.display='none';return}
+  searchHits=msgs.filter(m=>norm(m.text).includes(q)||norm(m.who).includes(q)).map(m=>m.id);
+  if(!searchHits.length){searchIdx=-1;$('searchCount').style.display='';$('searchCount').textContent='Sin resultados';return}
+  if(searchIdx<0||searchIdx>=searchHits.length)searchIdx=0;
+  searchHits.forEach((id,i)=>{
+    const el=document.getElementById('m-'+id);
+    if(el)el.classList.add(i===searchIdx?'hlCurrent':'hl');
+  });
+  $('searchCount').style.display='';$('searchCount').textContent=(searchIdx+1)+' de '+searchHits.length;
+  if(scroll){
+    const el=document.getElementById('m-'+searchHits[searchIdx]);
+    if(el){el.scrollIntoView({behavior:'smooth',block:'center'});nearBottom=false}
+  }
+}
+$('search').addEventListener('input',()=>{searchIdx=0;applySearch(true)});
+$('search').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();stepSearch(1)}});
+function stepSearch(dir){
+  if(!searchHits.length){applySearch(true);return}
+  searchIdx=(searchIdx+dir+searchHits.length)%searchHits.length;applySearch(true);
+}
+$('searchNext').onclick=()=>stepSearch(1);
+$('searchPrev').onclick=()=>stepSearch(-1);
+
+/* ---------- borrador + teclado ---------- */
+const input=$('input');
+function autogrow(){input.style.height='auto';input.style.height=Math.min(input.scrollHeight,140)+'px'}
+function syncSend(){$('send').disabled=!input.value.trim()}
+input.value=(()=>{try{return localStorage.getItem('equipo-draft')||''}catch(e){return ''}})();
+input.addEventListener('input',()=>{
+  try{localStorage.setItem('equipo-draft',input.value)}catch(e){}
+  autogrow();syncSend();
+});
+input.addEventListener('keydown',e=>{
+  const fine=window.matchMedia&&matchMedia('(pointer:fine)').matches;
+  if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&fine){e.preventDefault();$('send').click()}
+});
+/* El teclado del iPhone no siempre encoge la página: se sigue el área visible real. */
+if(window.visualViewport){
+  const fit=()=>{document.body.style.height=visualViewport.height+'px';
+    if(nearBottom){const c=$('chat');c.scrollTop=c.scrollHeight}};
+  visualViewport.addEventListener('resize',fit);window.addEventListener('resize',fit);window.addEventListener('orientationchange',()=>setTimeout(fit,60));fit();
+}
+function netNote(){$('netStatus').textContent=navigator.onLine===false?'Sin conexión: los mensajes se quedan aquí hasta que vuelva la red.':''}
+window.addEventListener('online',()=>{netNote();toast('Volvió la conexión.')});
+window.addEventListener('offline',netNote);
+
+/* ---------- errores claros, sin tecnicismos ---------- */
+function friendlyError(ai,status,detail){
+  const tail=''; /* detalle crudo del proveedor: no se muestra, viene en inglés y puede traer datos de la clave */
+  if(status===401||status===403)return 'La clave de '+ai.name+' fue rechazada. Revisa que sea la clave correcta de '+NAMES[ai.prov]+' y que no esté vencida: toca ✎ en su silla y pégala otra vez.'+tail;
+  if(status===402||status===429)return ai.name+' se quedó sin saldo o llegó a su límite por ahora. Revisa el saldo y el límite de gasto en '+NAMES[ai.prov]+', espera un poco y toca Reintentar.'+tail;
+  if(status===404)return 'El modelo «'+ai.model+'» no existe en '+NAMES[ai.prov]+' o la clave no tiene acceso a él. Toca ✎ en su silla y corrige el nombre del modelo.'+tail;
+  if(status===400)return NAMES[ai.prov]+' rechazó el mensaje. Puede ser el modelo mal escrito o un mensaje demasiado largo. Revisa el modelo con ✎ o acorta el mensaje.'+tail;
+  if(status===408||status===504)return NAMES[ai.prov]+' tardó demasiado en responder. Toca Reintentar.';
+  if(status>=500)return NAMES[ai.prov]+' está caído o no responde ahora mismo (error '+status+'). No es tu clave ni tu teléfono: espera unos minutos y toca Reintentar.';
+  return NAMES[ai.prov]+' respondió con un error ('+status+'). Toca Reintentar y, si sigue, revisa la clave y el modelo con ✎.'+tail;
+}
+async function readBody(r){
+  const t=await r.text();
+  try{return JSON.parse(t)}catch(e){return null}
+}
+function extractOpenAI(d){
+  const c=d&&d.choices&&d.choices[0];
+  if(!c)return'';
+  const content=c.message&&c.message.content;
+  if(typeof content==='string')return content;
+  if(Array.isArray(content))return content.map(p=>p.text||'').join('');
+  return'';
+}
+
+/* ---------- llamada a cada proveedor (historial limpio: sin duplicados ni "Escribiendo…") ---------- */
+function historySnapshot(){
+  return msgs.filter(m=>!m.failed&&!m.pending)
+    .slice(-20)
+    .map(m=>({role:m.me?'user':'assistant',content:(m.me?'':m.who+': ')+String(m.text).slice(0,6000)}));
+}
+async function callAI(ai,prompt,hist,signal){
+  if(navigator.onLine===false)throw new Error('No hay conexión a internet. Revisa el wifi o los datos y toca Reintentar; tu mensaje no se perdió.');
+  let r,d,text='',tin=0,tout=0,truncated=false;
+  try{
+    if(ai.prov==='anthropic'){
+      const merged=[];
+      for(const h of [...hist,{role:'user',content:prompt}]){
+        if(merged.length&&merged[merged.length-1].role===h.role)merged[merged.length-1].content+='\n\n'+h.content;
+        else merged.push({...h});
+      }
+      if(merged[0].role!=='user')merged.unshift({role:'user',content:'(Continúa la conversación del equipo.)'});
+      const body={model:ai.model,max_tokens:4000,messages:merged};
+      if(ai.instructions)body.system=ai.instructions;
+      r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal,
+        headers:{'content-type':'application/json','x-api-key':ai.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+        body:JSON.stringify(body)});
+      d=await readBody(r);
+      if(!r.ok)throw new Error(friendlyError(ai,r.status,d&&d.error&&d.error.message));
+      text=((d&&d.content)||[]).map(x=>x.text||'').join('');
+      tin=num(d&&d.usage&&d.usage.input_tokens);tout=num(d&&d.usage&&d.usage.output_tokens);
+      truncated=d&&d.stop_reason==='max_tokens';
+    }else if(ai.prov==='gemini'){
+      const contents=[];
+      for(const h of [...hist,{role:'user',content:prompt}]){
+        const role=h.role==='assistant'?'model':'user';
+        if(contents.length&&contents[contents.length-1].role===role)contents[contents.length-1].parts[0].text+='\n\n'+h.content;
+        else contents.push({role,parts:[{text:h.content}]});
+      }
+      if(contents[0].role!=='user')contents.unshift({role:'user',parts:[{text:'(Continúa la conversación del equipo.)'}]});
+      const body={contents};
+      if(ai.instructions)body.systemInstruction={parts:[{text:ai.instructions}]};
+      /* La clave va en cabecera, nunca en la dirección (la dirección queda en historiales y registros). */
+      r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(ai.model)+':generateContent',
+        {method:'POST',signal,headers:{'content-type':'application/json','x-goog-api-key':ai.key},body:JSON.stringify(body)});
+      d=await readBody(r);
+      if(!r.ok)throw new Error(friendlyError(ai,r.status,d&&d.error&&d.error.message));
+      const cand=d&&d.candidates&&d.candidates[0];
+      text=((cand&&cand.content&&cand.content.parts)||[]).map(p=>p.text||'').join('');
+      tin=num(d&&d.usageMetadata&&d.usageMetadata.promptTokenCount);
+      tout=num(d&&d.usageMetadata&&d.usageMetadata.candidatesTokenCount);
+      truncated=cand&&cand.finishReason==='MAX_TOKENS';
+      if(!text&&d&&d.promptFeedback&&d.promptFeedback.blockReason)
+        throw new Error('Gemini bloqueó la respuesta por sus filtros ('+d.promptFeedback.blockReason+'). Prueba decirlo de otra forma.');
+    }else{
+      const messages=[...(ai.instructions?[{role:'system',content:ai.instructions}]:[]),...hist,{role:'user',content:prompt}];
+      r=await fetch(BASES[ai.prov]+'/chat/completions',{method:'POST',signal,
+        headers:{'content-type':'application/json',authorization:'Bearer '+ai.key},
+        body:JSON.stringify({model:ai.model,messages})});
+      d=await readBody(r);
+      if(!r.ok)throw new Error(friendlyError(ai,r.status,d&&d.error&&(d.error.message||d.error.code)));
+      text=extractOpenAI(d);
+      tin=num(d&&d.usage&&d.usage.prompt_tokens);tout=num(d&&d.usage&&d.usage.completion_tokens);
+      truncated=d&&d.choices&&d.choices[0]&&d.choices[0].finish_reason==='length';
+    }
+  }catch(e){
+    if(e&&e.name==='AbortError')throw e;
+    if(e&&(e.name==='TypeError'||/failed to fetch|network/i.test(e.message||'')))
+      throw new Error('No se pudo conectar con '+NAMES[ai.prov]+'. Puede ser tu conexión o que el proveedor no responde. Revisa la red y toca Reintentar; tu mensaje no se perdió.');
+    throw e;
+  }
+  if(!text.trim())throw new Error(ai.name+' respondió vacío o su respuesta fue bloqueada. Toca Reintentar o pregúntale de otra forma.');
+  const rate=RATES[ai.prov]||[0,0];
+  ai.spent=num(ai.spent)+(tin*rate[0]+tout*rate[1])/1e6;
+  return text+(truncated?'\n\n[Respuesta cortada por el límite de largo del proveedor. Pídele que continúe.]':'');
+}
+
+async function ask(ai,prompt,hist,existing){
+  const m=existing||{id:uid(),who:ai.name,color:ai.color,text:'Escribiendo…',state:'Enviando…',pending:true,aiId:ai.id,aiName:ai.name,prompt};
+  if(!existing)msgs.push(m);
+  else Object.assign(m,{who:ai.name,color:ai.color,text:'Escribiendo…',state:'Enviando…',pending:true,failed:false,aiId:ai.id,aiName:ai.name,prompt});
+  save();render();
+  const ctrl=new AbortController();
+  if(!inFlight.has(ai.id))inFlight.set(ai.id,new Set());
+  inFlight.get(ai.id).add(ctrl);
+  const timer=setTimeout(()=>ctrl.abort('timeout'),TIMEOUT_MS);
+  try{
+    m.text=await callAI(ai,prompt,hist,ctrl.signal);
+    m.state='Enviado ✓';m.pending=false;m.failed=false;delete m.prompt;
+  }catch(e){
+    m.pending=false;m.failed=true;m.state='Falló';m.prompt=prompt;m.aiId=ai.id;m.aiName=ai.name;
+    if(e&&e.name==='AbortError'){
+      m.text=ais.some(a=>a.id===ai.id)
+        ? ai.name+' tardó demasiado (más de 90 segundos) y se canceló la espera. Toca Reintentar.'
+        : 'Quitaste a '+ai.name+' mientras respondía, así que su respuesta se canceló. Si la vuelves a agregar, podrás reintentar.';
+    }else m.text=e&&e.message?e.message:'Algo falló sin explicación. Toca Reintentar.';
+  }finally{
+    clearTimeout(timer);inFlight.get(ai.id)?.delete(ctrl);
+    save();renderChairs();render();
+  }
+}
+window.retry=id=>{
+  const m=msgs.find(x=>x.id===id);if(!m||!m.prompt)return;
+  const ai=ais.find(a=>a.id===m.aiId)||ais.find(a=>a.name===m.aiName);
+  if(!ai){toast('Esa IA ya no está en la mesa. Agrégala otra vez con ＋ Agregar IA y luego toca Reintentar. El mensaje sigue guardado aquí.');return}
+  ask(ai,m.prompt,historySnapshot(),m);
+};
+$('send').onclick=()=>{
+  const t=input.value.trim();if(!t)return;
+  if(!ais.length){
+    toast('Primero agrega una IA con ＋ Agregar IA. Tu texto queda guardado y sin claves no se gasta nada.');
+    openDlg();return;
+  }
+  const hist=historySnapshot();
+  const prompt=(quote?'[Cita de '+quote.who+': '+quote.text+']\n':'')+t;
+  msgs.push({id:uid(),me:true,who:'Tú',text:t,state:'Enviado ✓'});
+  input.value='';try{localStorage.removeItem('equipo-draft')}catch(e){}
+  autogrow();syncSend();quote=null;showQuote();save();render(true);
+  /* En paralelo: cada una responde por su lado; si una falla, las demás siguen. */
+  ais.slice().forEach(ai=>ask(ai,prompt,hist));
+};
+
+/* ---------- arranque ---------- */
+renderChairs();showQuote();render(true);autogrow();syncSend();netNote();save();
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{/* sin SW la app igual funciona en línea */});
+}
+</script>
+</body>
+</html>
