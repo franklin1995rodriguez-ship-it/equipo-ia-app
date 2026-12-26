@@ -1,0 +1,124 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Equipo IA</title><link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#10131a"><link rel="icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#10131a;color:#f2f4f8;height:100dvh;display:flex;flex-direction:column}
+header{padding:10px 14px;background:#171b24;border-bottom:1px solid #2a3040}
+h1{font-size:18px;margin:0}.sub{font-size:12px;color:#aab3c5}
+#chairs{display:flex;gap:8px;overflow-x:auto;padding:8px 14px;background:#141824}
+.chair{border:1px solid #333b4f;border-radius:999px;padding:6px 12px;white-space:nowrap;font-size:13px;background:#1c212e}
+.chair button{background:none;border:0;color:#ff9c9c;cursor:pointer}
+#addChair{background:#f5b301;color:#111;border:0;border-radius:999px;padding:7px 14px;font-weight:700;cursor:pointer;white-space:nowrap}
+#search{margin:8px 14px 0;padding:9px 12px;border-radius:10px;border:1px solid #333b4f;background:#171b24;color:#fff}
+#chat{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:88%;padding:10px 12px;border-radius:16px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+.me{align-self:flex-end;background:#2e4a7a}.ai{align-self:flex-start}
+.who{font-size:12px;font-weight:700;opacity:.9;margin-bottom:4px}
+.tools button{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:8px;padding:3px 9px;margin:6px 6px 0 0;cursor:pointer;font-size:12px}
+.empty{margin:auto;text-align:center;color:#aab3c5;max-width:320px;line-height:1.5}
+#quote{display:none;margin:0 14px;padding:8px 12px;background:#1c212e;border-left:4px solid #f5b301;border-radius:8px;font-size:13px}
+#bar{display:flex;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:#171b24;border-top:1px solid #2a3040}
+#input{flex:1;resize:none;border-radius:14px;border:1px solid #333b4f;background:#10131a;color:#fff;padding:11px;font-size:16px;max-height:120px}
+#send{background:#f5b301;border:0;border-radius:14px;padding:0 18px;font-weight:800;cursor:pointer}
+dialog{background:#171b24;color:#fff;border:1px solid #333b4f;border-radius:18px;width:min(92vw,420px);padding:20px}
+dialog label{display:block;font-size:13px;margin:12px 0 4px;color:#c6cede}
+dialog input,dialog select{width:100%;padding:11px;border-radius:10px;border:1px solid #333b4f;background:#10131a;color:#fff;font-size:15px}
+.warn{font-size:12px;color:#ffd27a;line-height:1.45}
+.row{display:flex;gap:8px;margin-top:16px}.row button{flex:1;padding:12px;border-radius:12px;border:0;font-weight:700;cursor:pointer}
+#save{background:#f5b301}#cancel{background:#2a3040;color:#fff}
+.hl{outline:3px solid #f5b301}
+</style></head><body>
+<header><h1>Equipo IA</h1><div class="sub">App en blanco · tú agregas cada IA con tu clave · Leo completo vive en Muse; aquí entra el modelo que conectes.</div></header>
+<div id="chairs"></div>
+<input id="search" placeholder="🔎 Buscar en la conversación">
+<div id="chat"></div>
+<div id="quote"></div>
+<div id="bar"><textarea id="input" rows="1" placeholder="Escribe para tu equipo…"></textarea><button id="send">Enviar</button></div>
+
+<dialog id="dlg"><h2 style="margin:0">Agregar IA</h2>
+<label>Proveedor</label><select id="prov">
+<option value="openai">OpenAI · ChatGPT</option><option value="anthropic">Anthropic · Claude</option>
+<option value="xai">xAI · Grok</option><option value="gemini">Google · Gemini</option>
+<option value="meta">Meta · modelo Muse</option></select>
+<label>Nombre visible</label><input id="name" placeholder="Ej.: Claude">
+<label>Color</label><input id="color" type="color" value="#e07b39">
+<label>Modelo (puedes cambiarlo)</label><input id="model">
+<label>Clave API 🔒 ventana segura</label><input id="key" type="password" autocomplete="off" placeholder="Pega tu clave aquí">
+<p class="warn">Tu clave nunca se muestra en pantalla. En esta Fase 1 queda guardada solo en este teléfono: si te lo roban desbloqueado, alguien podría leerla. Usa claves con poco saldo y límite de gasto. Nunca pegues tu clave en un chat.</p>
+<div class="row"><button id="cancel">Cancelar</button><button id="save">Sentar esta IA</button></div></dialog>
+
+<script>
+const MODELS={openai:'gpt-4o-mini',anthropic:'claude-sonnet-5-6',xai:'grok-4.3',gemini:'gemini-2.5-flash',meta:'muse-spark-1.3'};
+const RATES={openai:[.15,.6],anthropic:[2,10],xai:[1.25,2.5],gemini:[.75,3.75],meta:[1.25,4.25]};
+let ais=JSON.parse(localStorage.getItem('equipo-ais')||'[]');
+let msgs=JSON.parse(localStorage.getItem('equipo-msgs')||'[]');
+let quote=null;
+const $=id=>document.getElementById(id);
+const save=()=>{localStorage.setItem('equipo-ais',JSON.stringify(ais));localStorage.setItem('equipo-msgs',JSON.stringify(msgs.slice(-200)))};
+function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function renderChairs(){
+ $('chairs').innerHTML=ais.map((a,i)=>`<span class="chair" style="border-color:${a.color}">● ${esc(a.name)} · ≈$${(a.spent||0).toFixed(4)} <button onclick="delAI(${i})" title="Quitar">✕</button></span>`).join('')
+ +'<button id="addChair" onclick="openDlg()">＋ Agregar IA</button>';
+}
+function render(){
+ const c=$('chat');
+ if(!ais.length&&!msgs.length){c.innerHTML='<div class="empty"><h2>Tu equipo está en blanco</h2><p>Todavía no hay ninguna IA agregada.<br>Toca <b>＋ Agregar IA</b>, elige proveedor, ponle nombre y color, y pega tu clave en la ventana segura.<br>Sin claves, esta app no gasta nada.</p></div>';return}
+ c.innerHTML=msgs.map((m,i)=>{
+  const bg=m.me?'':`style="background:${m.color}33;border:1px solid ${m.color}"`;
+  return `<div class="msg ${m.me?'me':'ai'}" id="m${i}" ${bg}><div class="who">${esc(m.who)}${m.state?' · '+m.state:''}</div>${esc(m.text)}<div class="tools"><button onclick="copyMsg(${i},this)">Copiar</button><button onclick="quoteMsg(${i})">Responder</button>${m.failed?`<button onclick="retry(${i})">Reintentar</button>`:''}</div></div>`}).join('');
+ c.scrollTop=c.scrollHeight;
+}
+window.delAI=i=>{if(confirm('¿Quitar a '+ais[i].name+' y borrar su clave de este teléfono?')){ais.splice(i,1);save();renderChairs();render()}};
+window.openDlg=()=>{$('model').value=MODELS[$('prov').value];$('key').value='';$('dlg').showModal()};
+$('prov').onchange=()=>$('model').value=MODELS[$('prov').value];
+$('cancel').onclick=()=>$('dlg').close();
+$('save').onclick=()=>{
+ const key=$('key').value.trim(),name=$('name').value.trim()||$('prov').selectedOptions[0].text;
+ if(!key){alert('Pega tu clave API en la ventana segura.');return}
+ ais.push({prov:$('prov').value,name,color:$('color').value,model:$('model').value.trim()||MODELS[$('prov').value],key,spent:0});
+ $('key').value='';save();$('dlg').close();renderChairs();render();
+};
+window.copyMsg=(i,b)=>{navigator.clipboard.writeText(msgs[i].text);b.textContent='✓ Copiado'};
+window.quoteMsg=i=>{quote=msgs[i];$('quote').style.display='block';$('quote').textContent='Respondiendo a '+quote.who+': '+quote.text.slice(0,120);$('input').focus()};
+$('input').value=localStorage.getItem('equipo-draft')||'';
+$('input').oninput=e=>localStorage.setItem('equipo-draft',e.target.value);
+$('search').oninput=e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('.msg').forEach(el=>el.classList.remove('hl'));
+ if(!q)return;const i=msgs.findIndex(m=>m.text.toLowerCase().includes(q));if(i>=0){const el=$('m'+i);el.classList.add('hl');el.scrollIntoView({behavior:'smooth',block:'center'})}};
+async function callAI(ai,prompt){
+ const hist=msgs.filter(m=>!m.failed).slice(-20).map(m=>({role:m.me?'user':'assistant',content:m.who+': '+m.text}));
+ let r,d,text='',tin=0,tout=0;
+ if(ai.prov==='anthropic'){
+  r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':ai.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:ai.model,max_tokens:1500,messages:[...hist,{role:'user',content:prompt}]})});
+  d=await r.json();if(!r.ok)throw new Error(d.error?.message||r.status);
+  text=d.content.map(x=>x.text||'').join('');tin=d.usage.input_tokens;tout=d.usage.output_tokens;
+ }else if(ai.prov==='gemini'){
+  r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${ai.model}:generateContent?key=${encodeURIComponent(ai.key)}`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:hist.map(h=>h.content).join('\n')+'\n'+prompt}]}]})});
+  d=await r.json();if(!r.ok)throw new Error(d.error?.message||r.status);
+  text=d.candidates?.[0]?.content?.parts?.map(p=>p.text).join('')||'';tin=d.usageMetadata?.promptTokenCount||0;tout=d.usageMetadata?.candidatesTokenCount||0;
+ }else{
+  const base={openai:'https://api.openai.com/v1',xai:'https://api.x.ai/v1',meta:'https://api.meta.ai/v1'}[ai.prov];
+  r=await fetch(base+'/chat/completions',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+ai.key},body:JSON.stringify({model:ai.model,messages:[...hist,{role:'user',content:prompt}]})});
+  d=await r.json();if(!r.ok)throw new Error(d.error?.message||r.status);
+  text=d.choices[0].message.content;tin=d.usage?.prompt_tokens||0;tout=d.usage?.completion_tokens||0;
+ }
+ const rate=RATES[ai.prov];ai.spent=(ai.spent||0)+(tin*rate[0]+tout*rate[1])/1e6;save();renderChairs();
+ return text;
+}
+async function ask(ai,prompt){
+ const m={who:ai.name,color:ai.color,text:'Escribiendo…',state:'Enviando…'};msgs.push(m);render();
+ try{m.text=await callAI(ai,prompt);m.state='Enviado ✓'}catch(e){m.text='Falló: '+e.message;m.state='Falló';m.failed=true;m.aiName=ai.name;m.prompt=prompt}
+ save();render();
+}
+window.retry=i=>{const m=msgs[i],ai=ais.find(a=>a.name===m.aiName);msgs.splice(i,1);if(ai)ask(ai,m.prompt)};
+$('send').onclick=async()=>{
+ const t=$('input').value.trim();if(!t)return;
+ if(!ais.length){alert('Primero agrega una IA con ＋ Agregar IA. Sin claves no se gasta nada.');return}
+ const prompt=(quote?`[Cita de ${quote.who}: ${quote.text}]\n`:'')+t;
+ msgs.push({me:true,who:'Franklin',text:t,state:'Enviado ✓'});$('input').value='';localStorage.removeItem('equipo-draft');
+ quote=null;$('quote').style.display='none';save();render();
+ await Promise.all(ais.map(ai=>ask(ai,prompt)));
+};
+renderChairs();render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
